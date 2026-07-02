@@ -68,7 +68,7 @@ function PatientDetail() {
             </div>
             <div className="mt-3 flex flex-wrap gap-1.5">
               {patient.conditions.length
-                ? patient.conditions.map(c => <Badge key={c} variant="secondary" className="text-[10px]">{c}</Badge>)
+                ? patient.conditions.map((c: string) => <Badge key={c} variant="secondary" className="text-[10px]">{c}</Badge>)
                 : <span className="text-xs text-muted-foreground">None recorded</span>}
             </div>
           </div>
