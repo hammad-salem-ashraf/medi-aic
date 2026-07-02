@@ -58,7 +58,7 @@ function PatientDetail() {
             </div>
             <div className="mt-3 flex flex-wrap gap-1.5">
               {patient.allergies.length
-                ? patient.allergies.map(a => <Badge key={a} variant="destructive" className="text-[10px]">{a}</Badge>)
+                ? patient.allergies.map((a: string) => <Badge key={a} variant="destructive" className="text-[10px]">{a}</Badge>)
                 : <span className="text-xs text-muted-foreground">No known allergies</span>}
             </div>
           </div>
