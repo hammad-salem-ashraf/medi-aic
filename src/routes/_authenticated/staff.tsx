@@ -5,7 +5,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
-export const Route = createFileRoute("/staff")({
+export const Route = createFileRoute("/_authenticated/staff")({
   head: () => ({ meta: [{ title: "Staff — MediTrust" }] }),
   component: StaffPage,
 });

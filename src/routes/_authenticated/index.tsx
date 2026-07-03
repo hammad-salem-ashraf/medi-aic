@@ -1,14 +1,24 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageHeader } from "@/components/page-header";
 import { KpiCard } from "@/components/kpi-card";
+import { StatusPill } from "@/components/status-pill";
 import { useRole } from "@/lib/role-context";
 import { ROLES } from "@/lib/roles";
-import { appointments, departments, kpisFor, labOrders, prescriptions, patients } from "@/lib/mock-data";
+import { departments, kpisFor } from "@/lib/mock-data";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ArrowUpRight, Activity, TrendingUp } from "lucide-react";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { appointmentsQuery, prescriptionsQuery, labOrdersQuery, patientsQuery, meQuery } from "@/lib/queries";
 
-export const Route = createFileRoute("/")({
+export const Route = createFileRoute("/_authenticated/")({
+  loader: ({ context }) => Promise.all([
+    context.queryClient.ensureQueryData(appointmentsQuery),
+    context.queryClient.ensureQueryData(prescriptionsQuery),
+    context.queryClient.ensureQueryData(labOrdersQuery),
+    context.queryClient.ensureQueryData(patientsQuery),
+    context.queryClient.ensureQueryData(meQuery),
+  ]),
   component: Overview,
 });
 
@@ -16,16 +26,24 @@ function Overview() {
   const { role } = useRole();
   const roleLabel = ROLES.find((r) => r.id === role)!.label;
   const kpis = kpisFor(role);
+  const { data: appointments } = useSuspenseQuery(appointmentsQuery);
+  const { data: prescriptions } = useSuspenseQuery(prescriptionsQuery);
+  const { data: labs } = useSuspenseQuery(labOrdersQuery);
+  const { data: me } = useSuspenseQuery(meQuery);
+
+  const today = new Date().toDateString();
+  const todaysAppts = appointments.filter((a) => new Date(a.scheduled_at).toDateString() === today);
+  const greeting = me?.profile?.full_name ?? "there";
 
   return (
     <div>
       <PageHeader
-        title={`Good morning, Dr. Idris`}
-        description={`${roleLabel} · Riverside General Hospital · Shift 08:00–16:00`}
+        title={`Good day, ${greeting}`}
+        description={`${roleLabel} · Riverside General Hospital`}
         actions={
           <>
             <Button variant="outline" size="sm">Export report</Button>
-            <Button size="sm">New patient</Button>
+            <Link to="/patients"><Button size="sm">New patient</Button></Link>
           </>
         }
       />
@@ -39,22 +57,23 @@ function Overview() {
           <div className="flex items-center justify-between border-b border-border px-5 py-3">
             <div>
               <h2 className="text-sm font-semibold">Today's schedule</h2>
-              <p className="text-xs text-muted-foreground">{appointments.length} appointments</p>
+              <p className="text-xs text-muted-foreground">{todaysAppts.length} appointments</p>
             </div>
             <Link to="/appointments" className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline">
               View all <ArrowUpRight className="h-3 w-3" />
             </Link>
           </div>
           <ul className="divide-y divide-border">
-            {appointments.slice(0, 6).map((a) => (
+            {todaysAppts.length === 0 && <li className="p-6 text-center text-sm text-muted-foreground">Nothing scheduled today</li>}
+            {todaysAppts.slice(0, 6).map((a) => (
               <li key={a.id} className="flex items-center justify-between gap-3 px-5 py-3">
                 <div className="flex items-center gap-3">
                   <div className="w-16 text-xs font-semibold tabular-nums text-muted-foreground">
-                    {new Date(a.time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                    {new Date(a.scheduled_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                   </div>
                   <div>
-                    <div className="text-sm font-medium">{a.patientName}</div>
-                    <div className="text-xs text-muted-foreground">{a.department} · {a.reason}</div>
+                    <div className="text-sm font-medium">{a.patient?.name ?? "—"}</div>
+                    <div className="text-xs text-muted-foreground">{a.department ?? "—"} · {a.reason ?? ""}</div>
                   </div>
                 </div>
                 <StatusPill status={a.status} />
@@ -76,10 +95,8 @@ function Overview() {
                   <span className="tabular-nums text-muted-foreground">{d.occupancy}% · {d.beds} beds</span>
                 </div>
                 <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-                  <div
-                    className={`h-full rounded-full ${d.occupancy > 85 ? "bg-destructive" : d.occupancy > 70 ? "bg-[oklch(0.78_0.15_75)]" : "bg-primary"}`}
-                    style={{ width: `${d.occupancy}%` }}
-                  />
+                  <div className={`h-full rounded-full ${d.occupancy > 85 ? "bg-destructive" : d.occupancy > 70 ? "bg-[oklch(0.78_0.15_75)]" : "bg-primary"}`}
+                    style={{ width: `${d.occupancy}%` }} />
                 </div>
               </li>
             ))}
@@ -91,13 +108,13 @@ function Overview() {
         <MiniList
           title="Pharmacy queue"
           subtitle={`${prescriptions.filter(p => p.status !== "dispensed").length} pending`}
-          items={prescriptions.slice(0, 4).map(p => ({ id: p.id, primary: p.patientName, secondary: `${p.drug} · ${p.dose} ${p.frequency}`, tag: p.status }))}
+          items={prescriptions.slice(0, 4).map((p) => ({ id: p.id, primary: p.patient?.name ?? "—", secondary: `${p.drug} · ${p.dose} ${p.frequency}`, tag: p.status }))}
           href="/pharmacy"
         />
         <MiniList
           title="Lab orders"
-          subtitle={`${labOrders.filter(l => l.status !== "resulted").length} in progress`}
-          items={labOrders.slice(0, 4).map(l => ({ id: l.id, primary: l.patientName, secondary: `${l.test} · ${l.priority}`, tag: l.status }))}
+          subtitle={`${labs.filter(l => l.status !== "resulted").length} in progress`}
+          items={labs.slice(0, 4).map((l) => ({ id: l.id, primary: l.patient?.name ?? "—", secondary: `${l.test} · ${l.priority}`, tag: l.status }))}
           href="/laboratory"
         />
         <div className="card-elevated p-5">
@@ -114,17 +131,10 @@ function Overview() {
               </div>
             </li>
             <li className="flex gap-3">
-              <TrendingUp className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
-              <div>
-                <div className="font-medium">Readmission risk high: {patients[1].name}</div>
-                <div className="text-xs text-muted-foreground">CKD + HbA1c pending — schedule follow-up in 7 days.</div>
-              </div>
-            </li>
-            <li className="flex gap-3">
               <TrendingUp className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
               <div>
-                <div className="font-medium">Insulin Glargine stock low</div>
-                <div className="text-xs text-muted-foreground">Forecast depletion in 5 days — auto-PO drafted.</div>
+                <div className="font-medium">Low-stock alerts detected</div>
+                <div className="text-xs text-muted-foreground">Auto-PO drafted for items below reorder threshold.</div>
               </div>
             </li>
           </ul>
@@ -149,6 +159,7 @@ function MiniList({
         </Link>
       </div>
       <ul className="divide-y divide-border">
+        {items.length === 0 && <li className="p-4 text-center text-xs text-muted-foreground">Nothing here yet</li>}
         {items.map((i) => (
           <li key={i.id} className="flex items-center justify-between gap-3 px-5 py-3">
             <div className="min-w-0">
@@ -161,16 +172,4 @@ function MiniList({
       </ul>
     </section>
   );
-}
-
-export function StatusPill({ status }: { status: string }) {
-  const map: Record<string, string> = {
-    scheduled: "bg-muted text-muted-foreground",
-    "checked-in": "bg-primary/15 text-primary",
-    "in-consult": "bg-[oklch(0.78_0.15_75)]/20 text-[oklch(0.45_0.12_75)] dark:text-[oklch(0.85_0.15_75)]",
-    completed: "bg-[oklch(0.68_0.14_155)]/15 text-[oklch(0.45_0.13_155)] dark:text-[oklch(0.8_0.15_155)]",
-    cancelled: "bg-destructive/10 text-destructive",
-  };
-  const cls = map[status] ?? "bg-muted text-muted-foreground";
-  return <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${cls}`}>{status}</span>;
 }
