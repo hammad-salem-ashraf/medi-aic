@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader } from "@/components/page-header";
 import { departments } from "@/lib/mock-data";
 
-export const Route = createFileRoute("/departments")({
+export const Route = createFileRoute("/_authenticated/departments")({
   head: () => ({ meta: [{ title: "Departments — MediTrust" }] }),
   component: DepartmentsPage,
 });

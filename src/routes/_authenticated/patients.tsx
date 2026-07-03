@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { useState } from "react";
 import { UserPlus } from "lucide-react";
 
-export const Route = createFileRoute("/patients")({
+export const Route = createFileRoute("/_authenticated/patients")({
   head: () => ({ meta: [{ title: "Patients — MediTrust" }, { name: "description", content: "Patient registry, search, and records." }] }),
   component: PatientsPage,
 });

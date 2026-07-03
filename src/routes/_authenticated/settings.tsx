@@ -4,7 +4,7 @@ import { ROLES } from "@/lib/roles";
 import { useRole } from "@/lib/role-context";
 import { Check } from "lucide-react";
 
-export const Route = createFileRoute("/settings")({
+export const Route = createFileRoute("/_authenticated/settings")({
   head: () => ({ meta: [{ title: "Settings — MediTrust" }] }),
   component: SettingsPage,
 });

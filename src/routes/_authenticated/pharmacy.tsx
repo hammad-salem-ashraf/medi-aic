@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AlertCircle } from "lucide-react";
 
-export const Route = createFileRoute("/pharmacy")({
+export const Route = createFileRoute("/_authenticated/pharmacy")({
   head: () => ({ meta: [{ title: "Pharmacy — MediTrust" }] }),
   component: PharmacyPage,
 });

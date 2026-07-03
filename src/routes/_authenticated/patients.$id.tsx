@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Activity, AlertTriangle, FileText, Phone, ShieldCheck } from "lucide-react";
 
-export const Route = createFileRoute("/patients/$id")({
+export const Route = createFileRoute("/_authenticated/patients/$id")({
   loader: ({ params }) => {
     const patient = patients.find(p => p.id === params.id);
     if (!patient) throw notFound();

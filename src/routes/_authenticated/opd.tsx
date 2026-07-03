@@ -4,7 +4,7 @@ import { appointments } from "@/lib/mock-data";
 import { StatusPill } from "./index";
 import { Button } from "@/components/ui/button";
 
-export const Route = createFileRoute("/opd")({
+export const Route = createFileRoute("/_authenticated/opd")({
   head: () => ({ meta: [{ title: "OPD Queue — MediTrust" }] }),
   component: OpdPage,
 });

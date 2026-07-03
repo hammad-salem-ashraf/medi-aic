@@ -4,7 +4,7 @@ import { labOrders } from "@/lib/mock-data";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
-export const Route = createFileRoute("/laboratory")({
+export const Route = createFileRoute("/_authenticated/laboratory")({
   head: () => ({ meta: [{ title: "Laboratory — MediTrust" }] }),
   component: LabPage,
 });
