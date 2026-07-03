@@ -1,20 +1,23 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { PageHeader } from "@/components/page-header";
-import { patients, appointments, prescriptions, labOrders } from "@/lib/mock-data";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Activity, AlertTriangle, FileText, Phone, ShieldCheck } from "lucide-react";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { patientQuery, appointmentsQuery, prescriptionsQuery, labOrdersQuery } from "@/lib/queries";
 
 export const Route = createFileRoute("/_authenticated/patients/$id")({
-  loader: ({ params }) => {
-    const patient = patients.find(p => p.id === params.id);
-    if (!patient) throw notFound();
-    return { patient };
+  loader: async ({ params, context }) => {
+    const p = await context.queryClient.ensureQueryData(patientQuery(params.id));
+    if (!p) throw notFound();
+    await Promise.all([
+      context.queryClient.ensureQueryData(appointmentsQuery),
+      context.queryClient.ensureQueryData(prescriptionsQuery),
+      context.queryClient.ensureQueryData(labOrdersQuery),
+    ]);
   },
-  head: ({ loaderData }) => ({
-    meta: [{ title: loaderData ? `${loaderData.patient.name} — Patient` : "Patient" }],
-  }),
+  head: () => ({ meta: [{ title: "Patient — MediTrust" }] }),
   notFoundComponent: () => (
     <div className="p-8 text-center text-muted-foreground">
       Patient not found. <Link to="/patients" className="text-primary underline">Back to patients</Link>
@@ -24,16 +27,21 @@ export const Route = createFileRoute("/_authenticated/patients/$id")({
 });
 
 function PatientDetail() {
-  const { patient } = Route.useLoaderData();
-  const appts = appointments.filter(a => a.patientId === patient.id);
-  const rx = prescriptions.filter(r => r.patientId === patient.id);
-  const labs = labOrders.filter(l => l.patientId === patient.id);
+  const { id } = Route.useParams();
+  const { data: patient } = useSuspenseQuery(patientQuery(id));
+  const { data: allAppts } = useSuspenseQuery(appointmentsQuery);
+  const { data: allRx } = useSuspenseQuery(prescriptionsQuery);
+  const { data: allLabs } = useSuspenseQuery(labOrdersQuery);
+  if (!patient) return null;
+  const appts = allAppts.filter((a) => a.patient_id === patient.id);
+  const rx = allRx.filter((r) => r.patient_id === patient.id);
+  const labs = allLabs.filter((l) => l.patient_id === patient.id);
 
   return (
     <div>
       <PageHeader
         title={patient.name}
-        description={`${patient.mrn} · ${patient.age}y ${patient.gender === "F" ? "Female" : "Male"} · Blood ${patient.bloodType}`}
+        description={`${patient.mrn} · ${patient.gender ?? "?"} · Blood ${patient.blood_type ?? "—"}`}
         actions={
           <>
             <Button variant="outline" size="sm"><Phone className="mr-1.5 h-3.5 w-3.5" /> Call</Button>
@@ -47,7 +55,7 @@ function PatientDetail() {
           <div className="card-elevated p-5">
             <div className="text-xs uppercase tracking-wider text-muted-foreground">Demographics</div>
             <dl className="mt-3 space-y-2 text-sm">
-              <Row label="Phone">{patient.phone}</Row>
+              <Row label="Phone">{patient.phone ?? "—"}</Row>
               <Row label="Insurer">{patient.insurer ?? "Self-pay"}</Row>
               <Row label="Status"><Badge variant="secondary">{patient.status}</Badge></Row>
             </dl>
@@ -57,8 +65,8 @@ function PatientDetail() {
               <AlertTriangle className="h-3.5 w-3.5 text-destructive" /> Allergies
             </div>
             <div className="mt-3 flex flex-wrap gap-1.5">
-              {patient.allergies.length
-                ? patient.allergies.map((a: string) => <Badge key={a} variant="destructive" className="text-[10px]">{a}</Badge>)
+              {(patient.allergies ?? []).length
+                ? (patient.allergies ?? []).map((a: string) => <Badge key={a} variant="destructive" className="text-[10px]">{a}</Badge>)
                 : <span className="text-xs text-muted-foreground">No known allergies</span>}
             </div>
           </div>
@@ -67,8 +75,8 @@ function PatientDetail() {
               <ShieldCheck className="h-3.5 w-3.5 text-primary" /> Chronic conditions
             </div>
             <div className="mt-3 flex flex-wrap gap-1.5">
-              {patient.conditions.length
-                ? patient.conditions.map((c: string) => <Badge key={c} variant="secondary" className="text-[10px]">{c}</Badge>)
+              {(patient.conditions ?? []).length
+                ? (patient.conditions ?? []).map((c: string) => <Badge key={c} variant="secondary" className="text-[10px]">{c}</Badge>)
                 : <span className="text-xs text-muted-foreground">None recorded</span>}
             </div>
           </div>
@@ -88,21 +96,21 @@ function PatientDetail() {
               <div className="mt-4 space-y-4 text-sm">
                 <Field label="Subjective">Patient reports mild fatigue over the past week. No chest pain, no shortness of breath at rest.</Field>
                 <Field label="Objective">BP 132/84 · HR 78 · Temp 36.8°C · SpO₂ 98%. Alert, oriented, no acute distress.</Field>
-                <Field label="Assessment">{patient.conditions[0] ?? "Well-appearing; routine follow-up."}</Field>
+                <Field label="Assessment">{(patient.conditions ?? [])[0] ?? "Well-appearing; routine follow-up."}</Field>
                 <Field label="Plan">Continue current regimen. Repeat labs in 3 months. Patient education on lifestyle.</Field>
               </div>
               <div className="mt-6 flex items-center gap-2 text-xs text-muted-foreground">
-                <Activity className="h-3.5 w-3.5" /> ICD-10: I10 · Signed by Dr. Idris
+                <Activity className="h-3.5 w-3.5" /> ICD-10: I10 · Signed by clinician
               </div>
             </TabsContent>
 
             <TabsContent value="visits" className="card-elevated mt-4">
               <ul className="divide-y divide-border">
-                {appts.length ? appts.map(a => (
+                {appts.length ? appts.map((a) => (
                   <li key={a.id} className="flex items-center justify-between px-5 py-3 text-sm">
                     <div>
-                      <div className="font-medium">{a.reason}</div>
-                      <div className="text-xs text-muted-foreground">{new Date(a.time).toLocaleString()} · {a.doctor}</div>
+                      <div className="font-medium">{a.reason ?? "Visit"}</div>
+                      <div className="text-xs text-muted-foreground">{new Date(a.scheduled_at).toLocaleString()} · {a.doctor ?? "—"}</div>
                     </div>
                     <Badge variant="outline">{a.status}</Badge>
                   </li>
@@ -112,11 +120,11 @@ function PatientDetail() {
 
             <TabsContent value="rx" className="card-elevated mt-4">
               <ul className="divide-y divide-border">
-                {rx.length ? rx.map(p => (
+                {rx.length ? rx.map((p) => (
                   <li key={p.id} className="flex items-center justify-between px-5 py-3 text-sm">
                     <div>
                       <div className="font-medium">{p.drug} · {p.dose}</div>
-                      <div className="text-xs text-muted-foreground">{p.frequency} · {p.prescribedBy}</div>
+                      <div className="text-xs text-muted-foreground">{p.frequency} · {p.prescribed_by ?? "—"}</div>
                     </div>
                     <Badge variant="secondary">{p.status}</Badge>
                   </li>
@@ -126,11 +134,11 @@ function PatientDetail() {
 
             <TabsContent value="labs" className="card-elevated mt-4">
               <ul className="divide-y divide-border">
-                {labs.length ? labs.map(l => (
+                {labs.length ? labs.map((l) => (
                   <li key={l.id} className="flex items-center justify-between px-5 py-3 text-sm">
                     <div>
                       <div className="font-medium">{l.test}</div>
-                      <div className="text-xs text-muted-foreground">{l.priority} · {new Date(l.date).toLocaleString()}</div>
+                      <div className="text-xs text-muted-foreground">{l.priority} · {new Date(l.created_at).toLocaleString()}</div>
                     </div>
                     <Badge variant="outline">{l.status}</Badge>
                   </li>
