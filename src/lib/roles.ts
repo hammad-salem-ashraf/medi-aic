@@ -4,7 +4,10 @@ export type Role =
   | "receptionist"
   | "patient"
   | "pharmacist"
-  | "laboratory";
+  | "laboratory"
+  | "radiologist"
+  | "bloodbank"
+  | "inventory";
 
 export const ROLES: { id: Role; label: string; description: string }[] = [
   { id: "admin", label: "Hospital Admin", description: "Operations, staff, departments" },
@@ -12,5 +15,8 @@ export const ROLES: { id: Role; label: string; description: string }[] = [
   { id: "receptionist", label: "Receptionist", description: "Registration & appointments" },
   { id: "pharmacist", label: "Pharmacist", description: "Inventory & dispensing" },
   { id: "laboratory", label: "Laboratory", description: "Orders & results" },
+  { id: "radiologist", label: "Radiologist", description: "Imaging orders & reports" },
+  { id: "bloodbank", label: "Blood Bank", description: "Blood units & requests" },
+  { id: "inventory", label: "Inventory Manager", description: "Hospital supplies & assets" },
   { id: "patient", label: "Patient", description: "My records & bookings" },
 ];
