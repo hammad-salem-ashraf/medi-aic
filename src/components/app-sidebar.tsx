@@ -1,7 +1,7 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
   LayoutDashboard, Users, CalendarDays, Stethoscope, Pill, FlaskConical,
-  UserCog, Building2, Settings, Activity,
+  UserCog, Building2, Settings, Activity, ScanLine, Droplet, Package,
 } from "lucide-react";
 import {
   Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel,
@@ -27,11 +27,14 @@ const NAV: { section: string; items: NavItem[] }[] = [
     items: [
       { title: "Pharmacy", url: "/pharmacy", icon: Pill, roles: ["admin", "doctor", "pharmacist"] },
       { title: "Laboratory", url: "/laboratory", icon: FlaskConical, roles: ["admin", "doctor", "laboratory"] },
+      { title: "Radiology", url: "/radiology", icon: ScanLine, roles: ["admin", "doctor", "radiologist"] },
+      { title: "Blood Bank", url: "/blood-bank", icon: Droplet, roles: ["admin", "doctor", "bloodbank"] },
     ],
   },
   {
     section: "Operations",
     items: [
+      { title: "Inventory", url: "/inventory", icon: Package, roles: ["admin", "inventory", "pharmacist"] },
       { title: "Staff", url: "/staff", icon: UserCog, roles: ["admin"] },
       { title: "Departments", url: "/departments", icon: Building2, roles: ["admin"] },
     ],

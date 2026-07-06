@@ -61,6 +61,146 @@ export type Database = {
           },
         ]
       }
+      blood_requests: {
+        Row: {
+          blood_group: string
+          component: string
+          created_at: string
+          created_by: string | null
+          id: string
+          notes: string | null
+          patient_id: string
+          priority: string
+          requested_by: string | null
+          status: string
+          units_needed: number
+          updated_at: string
+        }
+        Insert: {
+          blood_group: string
+          component?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          notes?: string | null
+          patient_id: string
+          priority?: string
+          requested_by?: string | null
+          status?: string
+          units_needed?: number
+          updated_at?: string
+        }
+        Update: {
+          blood_group?: string
+          component?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          notes?: string | null
+          patient_id?: string
+          priority?: string
+          requested_by?: string | null
+          status?: string
+          units_needed?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "blood_requests_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      blood_units: {
+        Row: {
+          blood_group: string
+          collected_at: string | null
+          component: string
+          created_at: string
+          donor_ref: string | null
+          expires_at: string | null
+          id: string
+          location: string | null
+          status: string
+          updated_at: string
+          volume_ml: number
+        }
+        Insert: {
+          blood_group: string
+          collected_at?: string | null
+          component?: string
+          created_at?: string
+          donor_ref?: string | null
+          expires_at?: string | null
+          id?: string
+          location?: string | null
+          status?: string
+          updated_at?: string
+          volume_ml?: number
+        }
+        Update: {
+          blood_group?: string
+          collected_at?: string | null
+          component?: string
+          created_at?: string
+          donor_ref?: string | null
+          expires_at?: string | null
+          id?: string
+          location?: string | null
+          status?: string
+          updated_at?: string
+          volume_ml?: number
+        }
+        Relationships: []
+      }
+      inventory_items: {
+        Row: {
+          category: string
+          created_at: string
+          expires_at: string | null
+          id: string
+          location: string | null
+          name: string
+          quantity: number
+          reorder_level: number
+          sku: string
+          unit: string
+          unit_cost: number
+          updated_at: string
+        }
+        Insert: {
+          category?: string
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          location?: string | null
+          name: string
+          quantity?: number
+          reorder_level?: number
+          sku: string
+          unit?: string
+          unit_cost?: number
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          location?: string | null
+          name?: string
+          quantity?: number
+          reorder_level?: number
+          sku?: string
+          unit?: string
+          unit_cost?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       lab_orders: {
         Row: {
           created_at: string
@@ -266,6 +406,59 @@ export type Database = {
         }
         Relationships: []
       }
+      radiology_orders: {
+        Row: {
+          body_part: string | null
+          created_at: string
+          created_by: string | null
+          findings: string | null
+          id: string
+          modality: string
+          ordered_by: string | null
+          patient_id: string
+          priority: string
+          scheduled_at: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          body_part?: string | null
+          created_at?: string
+          created_by?: string | null
+          findings?: string | null
+          id?: string
+          modality: string
+          ordered_by?: string | null
+          patient_id: string
+          priority?: string
+          scheduled_at?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          body_part?: string | null
+          created_at?: string
+          created_by?: string | null
+          findings?: string | null
+          id?: string
+          modality?: string
+          ordered_by?: string | null
+          patient_id?: string
+          priority?: string
+          scheduled_at?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "radiology_orders_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -309,6 +502,9 @@ export type Database = {
         | "patient"
         | "pharmacist"
         | "laboratory"
+        | "radiologist"
+        | "bloodbank"
+        | "inventory"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -443,6 +639,9 @@ export const Constants = {
         "patient",
         "pharmacist",
         "laboratory",
+        "radiologist",
+        "bloodbank",
+        "inventory",
       ],
     },
   },
