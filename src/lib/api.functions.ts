@@ -190,7 +190,7 @@ export const seedDemoData = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     // Grant demo staff roles to current user for full-feature demo
-    const roles = ["admin","doctor","receptionist","pharmacist","laboratory"] as const;
+    const roles = ["admin","doctor","receptionist","pharmacist","laboratory","radiologist","bloodbank","inventory"] as const;
     for (const r of roles) {
       await context.supabase.from("user_roles").upsert({ user_id: context.userId, role: r }, { onConflict: "user_id,role" });
     }
