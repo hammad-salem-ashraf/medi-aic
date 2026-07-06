@@ -39,3 +39,23 @@ export const meQuery = queryOptions({
   queryKey: ["me"],
   queryFn: () => getMyContext(),
 });
+
+export const radiologyOrdersQuery = queryOptions({
+  queryKey: ["radiology_orders"],
+  queryFn: () => listRadiologyOrders(),
+});
+
+export const bloodUnitsQuery = queryOptions({
+  queryKey: ["blood_units"],
+  queryFn: () => listBloodUnits(),
+});
+
+export const bloodRequestsQuery = queryOptions({
+  queryKey: ["blood_requests"],
+  queryFn: () => listBloodRequests(),
+});
+
+export const inventoryItemsQuery = queryOptions({
+  queryKey: ["inventory_items"],
+  queryFn: () => listInventoryItems(),
+});
