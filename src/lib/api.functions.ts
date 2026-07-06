@@ -243,5 +243,191 @@ export const seedDemoData = createServerFn({ method: "POST" })
       { patient_id: byName["Priya Raman"], test: "Spirometry", priority: "routine", status: "resulted", ordered_by: "Dr. Idris", result: "FEV1 82% predicted", created_by: context.userId },
     ]);
 
+    await context.supabase.from("radiology_orders").insert([
+      { patient_id: byName["Amara Okafor"], modality: "X-Ray", body_part: "Chest PA", priority: "routine", status: "scheduled", ordered_by: "Dr. Idris", created_by: context.userId },
+      { patient_id: byName["Jonas Meier"], modality: "CT", body_part: "Abdomen", priority: "urgent", status: "in_progress", ordered_by: "Dr. Idris", created_by: context.userId },
+      { patient_id: byName["Sofia Alvarez"], modality: "MRI", body_part: "Brain", priority: "routine", status: "ordered", ordered_by: "Dr. Idris", created_by: context.userId },
+      { patient_id: byName["Priya Raman"], modality: "Ultrasound", body_part: "Thyroid", priority: "routine", status: "completed", findings: "No focal lesion", ordered_by: "Dr. Idris", created_by: context.userId },
+    ]);
+
+    const soon = (d: number) => new Date(Date.now() + d * 86400000).toISOString();
+    await context.supabase.from("blood_units").insert([
+      { blood_group: "O+", component: "whole", volume_ml: 450, donor_ref: "D-2201", collected_at: soon(-10), expires_at: soon(25), status: "available", location: "Fridge A" },
+      { blood_group: "O-", component: "rbc", volume_ml: 300, donor_ref: "D-2202", collected_at: soon(-5), expires_at: soon(35), status: "available", location: "Fridge A" },
+      { blood_group: "A+", component: "plasma", volume_ml: 250, donor_ref: "D-2203", collected_at: soon(-30), expires_at: soon(330), status: "available", location: "Freezer B" },
+      { blood_group: "B+", component: "platelets", volume_ml: 200, donor_ref: "D-2204", collected_at: soon(-2), expires_at: soon(3), status: "reserved", location: "Agitator" },
+      { blood_group: "AB+", component: "whole", volume_ml: 450, donor_ref: "D-2205", collected_at: soon(-40), expires_at: soon(-5), status: "expired", location: "Fridge A" },
+    ]);
+
+    await context.supabase.from("blood_requests").insert([
+      { patient_id: byName["Sofia Alvarez"], blood_group: "O-", component: "rbc", units_needed: 2, priority: "urgent", status: "pending", requested_by: "Dr. Idris", created_by: context.userId },
+      { patient_id: byName["Jonas Meier"], blood_group: "A-", component: "whole", units_needed: 1, priority: "routine", status: "crossmatch", requested_by: "Dr. Idris", created_by: context.userId },
+      { patient_id: byName["Amara Okafor"], blood_group: "O+", component: "platelets", units_needed: 1, priority: "stat", status: "issued", requested_by: "Dr. Idris", created_by: context.userId },
+    ]);
+
+    await context.supabase.from("inventory_items").insert([
+      { name: "Surgical gloves (M)", sku: "GLV-M", category: "consumable", unit: "box", quantity: 42, reorder_level: 20, unit_cost: 8.50, location: "Store A" },
+      { name: "IV Cannula 20G", sku: "IVC-20", category: "consumable", unit: "ea", quantity: 320, reorder_level: 200, unit_cost: 0.65, location: "Store A" },
+      { name: "N95 Respirator", sku: "N95", category: "consumable", unit: "ea", quantity: 85, reorder_level: 100, unit_cost: 1.80, location: "Store B" },
+      { name: "ECG electrodes", sku: "ECG-EL", category: "consumable", unit: "pack", quantity: 18, reorder_level: 25, unit_cost: 6.00, location: "Cardio" },
+      { name: "Defibrillator pads", sku: "DEF-PD", category: "equipment", unit: "pair", quantity: 12, reorder_level: 8, unit_cost: 45.00, location: "ER" },
+      { name: "Reagent — CBC", sku: "RGT-CBC", category: "reagent", unit: "kit", quantity: 6, reorder_level: 5, unit_cost: 120.00, location: "Lab" },
+      { name: "Suture 3-0 Vicryl", sku: "SUT-30V", category: "consumable", unit: "ea", quantity: 140, reorder_level: 80, unit_cost: 3.20, location: "OR" },
+    ]);
+
     return { ok: true, seeded: true };
+  });
+
+// -------- RADIOLOGY --------
+export const listRadiologyOrders = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data, error } = await context.supabase
+      .from("radiology_orders").select("*, patient:patients(id, name, mrn)")
+      .order("created_at", { ascending: false });
+    if (error) throw new Error(error.message);
+    return data ?? [];
+  });
+
+export const createRadiologyOrder = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({
+    patient_id: z.string().uuid(),
+    modality: z.string().min(1),
+    body_part: z.string().optional(),
+    priority: z.enum(["routine","urgent","stat"]).default("routine"),
+    ordered_by: z.string().optional(),
+  }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { data: row, error } = await context.supabase.from("radiology_orders")
+      .insert({ ...data, created_by: context.userId }).select().single();
+    if (error) throw new Error(error.message);
+    return row;
+  });
+
+export const updateRadiologyOrder = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({
+    id: z.string().uuid(),
+    status: z.string(),
+    findings: z.string().optional(),
+  }).parse(d))
+  .handler(async ({ data, context }) => {
+    const patch: { status: string; findings?: string } = { status: data.status };
+    if (data.findings !== undefined) patch.findings = data.findings;
+    const { error } = await context.supabase.from("radiology_orders").update(patch).eq("id", data.id);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+// -------- BLOOD BANK --------
+export const listBloodUnits = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data, error } = await context.supabase.from("blood_units").select("*").order("expires_at", { ascending: true });
+    if (error) throw new Error(error.message);
+    return data ?? [];
+  });
+
+export const createBloodUnit = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({
+    blood_group: z.string().min(1),
+    component: z.string().min(1),
+    volume_ml: z.number().int().min(1),
+    donor_ref: z.string().optional(),
+    collected_at: z.string().optional(),
+    expires_at: z.string().optional(),
+    location: z.string().optional(),
+  }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { data: row, error } = await context.supabase.from("blood_units").insert(data).select().single();
+    if (error) throw new Error(error.message);
+    return row;
+  });
+
+export const updateBloodUnitStatus = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ id: z.string().uuid(), status: z.string() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { error } = await context.supabase.from("blood_units").update({ status: data.status }).eq("id", data.id);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+export const listBloodRequests = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data, error } = await context.supabase
+      .from("blood_requests").select("*, patient:patients(id, name, mrn)")
+      .order("created_at", { ascending: false });
+    if (error) throw new Error(error.message);
+    return data ?? [];
+  });
+
+export const createBloodRequest = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({
+    patient_id: z.string().uuid(),
+    blood_group: z.string().min(1),
+    component: z.string().min(1),
+    units_needed: z.number().int().min(1),
+    priority: z.enum(["routine","urgent","stat"]).default("routine"),
+    requested_by: z.string().optional(),
+    notes: z.string().optional(),
+  }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { data: row, error } = await context.supabase.from("blood_requests")
+      .insert({ ...data, created_by: context.userId }).select().single();
+    if (error) throw new Error(error.message);
+    return row;
+  });
+
+export const updateBloodRequestStatus = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ id: z.string().uuid(), status: z.string() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { error } = await context.supabase.from("blood_requests").update({ status: data.status }).eq("id", data.id);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+// -------- INVENTORY --------
+export const listInventoryItems = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data, error } = await context.supabase.from("inventory_items").select("*").order("name");
+    if (error) throw new Error(error.message);
+    return data ?? [];
+  });
+
+export const createInventoryItem = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({
+    name: z.string().min(1),
+    sku: z.string().min(1),
+    category: z.enum(["consumable","equipment","reagent","drug","other"]).default("consumable"),
+    unit: z.string().min(1),
+    quantity: z.number().int().min(0),
+    reorder_level: z.number().int().min(0),
+    unit_cost: z.number().min(0),
+    location: z.string().optional(),
+    expires_at: z.string().optional().nullable(),
+  }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { data: row, error } = await context.supabase.from("inventory_items").insert(data).select().single();
+    if (error) throw new Error(error.message);
+    return row;
+  });
+
+export const adjustInventoryQuantity = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ id: z.string().uuid(), delta: z.number().int() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { data: cur, error: e1 } = await context.supabase.from("inventory_items").select("quantity").eq("id", data.id).maybeSingle();
+    if (e1) throw new Error(e1.message);
+    const next = Math.max(0, (cur?.quantity ?? 0) + data.delta);
+    const { error } = await context.supabase.from("inventory_items").update({ quantity: next }).eq("id", data.id);
+    if (error) throw new Error(error.message);
+    return { ok: true, quantity: next };
   });
