@@ -2,6 +2,7 @@ import { queryOptions } from "@tanstack/react-query";
 import {
   listPatients, listAppointments, listMedications,
   listPrescriptions, listLabOrders, getPatient, getMyContext,
+  listRadiologyOrders, listBloodUnits, listBloodRequests, listInventoryItems,
 } from "./api.functions";
 
 export const patientsQuery = queryOptions({
