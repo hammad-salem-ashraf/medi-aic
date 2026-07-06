@@ -1,7 +1,7 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
   LayoutDashboard, Users, CalendarDays, Stethoscope, Pill, FlaskConical,
-  UserCog, Building2, Settings, Activity,
+  UserCog, Building2, Settings, Activity, ScanLine, Droplet, Package,
 } from "lucide-react";
 import {
   Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel,
