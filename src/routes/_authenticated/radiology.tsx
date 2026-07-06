@@ -45,7 +45,7 @@ function RadiologyPage() {
       <PageHeader
         title="Radiology"
         description={`${orders.filter(o => o.status !== "completed").length} in progress · ${orders.length} total`}
-        action={<NewRadiologyOrder />}
+        actions={<NewRadiologyOrder />}
       />
       <div className="card-elevated overflow-hidden">
         <table className="w-full text-sm">

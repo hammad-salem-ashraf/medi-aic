@@ -35,7 +35,7 @@ function InventoryPage() {
       <PageHeader
         title="Inventory"
         description={`${items.length} SKUs · ${low} below reorder level`}
-        action={<NewItem />}
+        actions={<NewItem />}
       />
       <div className="mb-3">
         <Input placeholder="Search by name or SKU…" value={filter} onChange={(e) => setFilter(e.target.value)} className="max-w-sm" />
