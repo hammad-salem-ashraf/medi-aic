@@ -11,7 +11,7 @@ import { useSuspenseQuery, useMutation, useQueryClient } from "@tanstack/react-q
 import { useServerFn } from "@tanstack/react-start";
 import { radiologyOrdersQuery, patientsQuery, meQuery } from "@/lib/queries";
 import {
-  createRadiologyOrder, updateRadiologyOrder,
+  createRadiologyOrder, updateRadiologyOrder, listRadiologyOrders,
   scheduleRadiologyStudy, uploadRadiologyReport, getRadiologyReportUrl,
 } from "@/lib/api.functions";
 import { toast } from "sonner";
