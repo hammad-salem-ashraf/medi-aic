@@ -1,0 +1,1 @@
+ALTER TABLE public.radiology_orders ADD COLUMN IF NOT EXISTS clinical_indications text;

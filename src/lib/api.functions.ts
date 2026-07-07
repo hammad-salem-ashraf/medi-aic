@@ -293,10 +293,11 @@ export const createRadiologyOrder = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d: unknown) => z.object({
     patient_id: z.string().uuid(),
-    modality: z.string().min(1),
-    body_part: z.string().optional(),
+    modality: z.string().min(1).max(60),
+    body_part: z.string().trim().max(120).optional(),
     priority: z.enum(["routine","urgent","stat"]).default("routine"),
-    ordered_by: z.string().optional(),
+    clinical_indications: z.string().trim().min(3, "Clinical indications required").max(1000).optional(),
+    ordered_by: z.string().max(120).optional(),
   }).parse(d))
   .handler(async ({ data, context }) => {
     const { data: row, error } = await context.supabase.from("radiology_orders")

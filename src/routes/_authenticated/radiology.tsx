@@ -237,22 +237,43 @@ function NewRadiologyOrder() {
   const [modality, setModality] = useState("X-Ray");
   const [bodyPart, setBodyPart] = useState("");
   const [priority, setPriority] = useState<"routine" | "urgent" | "stat">("routine");
+  const [indications, setIndications] = useState("");
+  const [errors, setErrors] = useState<Record<string, string>>({});
   const qc = useQueryClient();
   const create = useServerFn(createRadiologyOrder);
   const mut = useMutation({
     mutationFn: create,
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["radiology_orders"] });
-      toast.success("Order created"); setOpen(false); setPatientId(""); setBodyPart("");
+      toast.success("Order created");
+      setOpen(false); setPatientId(""); setBodyPart(""); setIndications(""); setErrors({});
     },
     onError: (e: Error) => toast.error(e.message),
   });
+
+  const submit = () => {
+    const errs: Record<string, string> = {};
+    if (!patientId) errs.patientId = "Select a patient";
+    const ind = indications.trim();
+    if (ind.length < 3) errs.indications = "Enter clinical indications (min 3 chars)";
+    if (ind.length > 1000) errs.indications = "Max 1000 characters";
+    if (bodyPart.length > 120) errs.bodyPart = "Max 120 characters";
+    setErrors(errs);
+    if (Object.keys(errs).length) return;
+    mut.mutate({ data: {
+      patient_id: patientId,
+      modality,
+      body_part: bodyPart.trim() || undefined,
+      priority,
+      clinical_indications: ind,
+    }});
+  };
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild><Button size="sm"><Plus className="mr-1 h-4 w-4" />New order</Button></DialogTrigger>
       <DialogContent>
-        <DialogHeader><DialogTitle>New imaging order</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>Request imaging study</DialogTitle></DialogHeader>
         <div className="space-y-3">
           <div>
             <Label>Patient</Label>
@@ -260,6 +281,7 @@ function NewRadiologyOrder() {
               <SelectTrigger><SelectValue placeholder="Select patient" /></SelectTrigger>
               <SelectContent>{patients.map(p => <SelectItem key={p.id} value={p.id}>{p.name} · {p.mrn}</SelectItem>)}</SelectContent>
             </Select>
+            {errors.patientId && <p className="text-xs text-destructive mt-1">{errors.patientId}</p>}
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
@@ -283,12 +305,26 @@ function NewRadiologyOrder() {
               </Select>
             </div>
           </div>
-          <div><Label>Body part / region</Label><Input value={bodyPart} onChange={(e) => setBodyPart(e.target.value)} placeholder="e.g. Chest PA" /></div>
+          <div>
+            <Label>Body part / region</Label>
+            <Input value={bodyPart} maxLength={120} onChange={(e) => setBodyPart(e.target.value)} placeholder="e.g. Chest PA" />
+            {errors.bodyPart && <p className="text-xs text-destructive mt-1">{errors.bodyPart}</p>}
+          </div>
+          <div>
+            <Label>Clinical indications</Label>
+            <Textarea
+              value={indications}
+              maxLength={1000}
+              onChange={(e) => setIndications(e.target.value)}
+              rows={3}
+              placeholder="Symptoms, working diagnosis, relevant history…"
+            />
+            <p className="text-xs text-muted-foreground mt-1">{indications.length}/1000</p>
+            {errors.indications && <p className="text-xs text-destructive mt-1">{errors.indications}</p>}
+          </div>
         </div>
         <DialogFooter>
-          <Button disabled={!patientId || mut.isPending} onClick={() => mut.mutate({ data: { patient_id: patientId, modality, body_part: bodyPart || undefined, priority } })}>
-            Create order
-          </Button>
+          <Button disabled={mut.isPending} onClick={submit}>Create order</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
