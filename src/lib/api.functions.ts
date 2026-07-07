@@ -357,15 +357,15 @@ export const uploadRadiologyReport = createServerFn({ method: "POST" })
       .from("radiology-reports")
       .upload(path, bytes, { contentType: data.content_type, upsert: false });
     if (upErr) throw new Error(upErr.message);
-    const patch: Record<string, unknown> = {
+    const patch = {
       report_path: path,
       report_filename: data.filename,
       report_content_type: data.content_type,
       report_uploaded_at: new Date().toISOString(),
       report_uploaded_by: context.userId,
       status: "completed",
+      ...(data.findings !== undefined ? { findings: data.findings } : {}),
     };
-    if (data.findings !== undefined) patch.findings = data.findings;
     const { error } = await context.supabase.from("radiology_orders").update(patch).eq("id", data.id);
     if (error) throw new Error(error.message);
     return { ok: true, path };
