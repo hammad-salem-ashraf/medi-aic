@@ -330,9 +330,3 @@ function NewRadiologyOrder() {
     </Dialog>
   );
 }
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
