@@ -320,6 +320,71 @@ export const updateRadiologyOrder = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+export const scheduleRadiologyStudy = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({
+    id: z.string().uuid(),
+    scheduled_at: z.string(),
+  }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { error } = await context.supabase
+      .from("radiology_orders")
+      .update({ scheduled_at: data.scheduled_at, status: "scheduled" })
+      .eq("id", data.id);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+export const uploadRadiologyReport = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({
+    id: z.string().uuid(),
+    filename: z.string().min(1),
+    content_type: z.string().min(1),
+    data_base64: z.string().min(1),
+    findings: z.string().optional(),
+  }).parse(d))
+  .handler(async ({ data, context }) => {
+    const raw = data.data_base64.startsWith("data:")
+      ? data.data_base64.slice(data.data_base64.indexOf(",") + 1)
+      : data.data_base64;
+    const bin = atob(raw);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const safeName = data.filename.replace(/[^a-zA-Z0-9._-]/g, "_");
+    const path = `${data.id}/${Date.now()}-${safeName}`;
+    const { error: upErr } = await context.supabase.storage
+      .from("radiology-reports")
+      .upload(path, bytes, { contentType: data.content_type, upsert: false });
+    if (upErr) throw new Error(upErr.message);
+    const patch = {
+      report_path: path,
+      report_filename: data.filename,
+      report_content_type: data.content_type,
+      report_uploaded_at: new Date().toISOString(),
+      report_uploaded_by: context.userId,
+      status: "completed",
+      ...(data.findings !== undefined ? { findings: data.findings } : {}),
+    };
+    const { error } = await context.supabase.from("radiology_orders").update(patch).eq("id", data.id);
+    if (error) throw new Error(error.message);
+    return { ok: true, path };
+  });
+
+export const getRadiologyReportUrl = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { data: row, error } = await context.supabase
+      .from("radiology_orders").select("report_path").eq("id", data.id).maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!row?.report_path) throw new Error("No report uploaded");
+    const { data: signed, error: sErr } = await context.supabase.storage
+      .from("radiology-reports").createSignedUrl(row.report_path, 60 * 60);
+    if (sErr) throw new Error(sErr.message);
+    return { url: signed.signedUrl };
+  });
+
 // -------- BLOOD BANK --------
 export const listBloodUnits = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
