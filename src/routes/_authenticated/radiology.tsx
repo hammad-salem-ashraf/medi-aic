@@ -35,7 +35,7 @@ const flow: Record<string, string | null> = {
   completed: null,
 };
 
-type RadOrder = ReturnType<typeof useSuspenseQuery<typeof radiologyOrdersQuery>>["data"][number];
+type RadOrder = Awaited<ReturnType<typeof radiologyOrdersQuery.queryFn>>[number];
 
 function RadiologyPage() {
   const { data: orders } = useSuspenseQuery(radiologyOrdersQuery);
