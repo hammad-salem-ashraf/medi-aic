@@ -417,6 +417,11 @@ export type Database = {
           ordered_by: string | null
           patient_id: string
           priority: string
+          report_content_type: string | null
+          report_filename: string | null
+          report_path: string | null
+          report_uploaded_at: string | null
+          report_uploaded_by: string | null
           scheduled_at: string | null
           status: string
           updated_at: string
@@ -431,6 +436,11 @@ export type Database = {
           ordered_by?: string | null
           patient_id: string
           priority?: string
+          report_content_type?: string | null
+          report_filename?: string | null
+          report_path?: string | null
+          report_uploaded_at?: string | null
+          report_uploaded_by?: string | null
           scheduled_at?: string | null
           status?: string
           updated_at?: string
@@ -445,6 +455,11 @@ export type Database = {
           ordered_by?: string | null
           patient_id?: string
           priority?: string
+          report_content_type?: string | null
+          report_filename?: string | null
+          report_path?: string | null
+          report_uploaded_at?: string | null
+          report_uploaded_by?: string | null
           scheduled_at?: string | null
           status?: string
           updated_at?: string
