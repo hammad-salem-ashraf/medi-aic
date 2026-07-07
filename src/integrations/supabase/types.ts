@@ -409,6 +409,7 @@ export type Database = {
       radiology_orders: {
         Row: {
           body_part: string | null
+          clinical_indications: string | null
           created_at: string
           created_by: string | null
           findings: string | null
@@ -428,6 +429,7 @@ export type Database = {
         }
         Insert: {
           body_part?: string | null
+          clinical_indications?: string | null
           created_at?: string
           created_by?: string | null
           findings?: string | null
@@ -447,6 +449,7 @@ export type Database = {
         }
         Update: {
           body_part?: string | null
+          clinical_indications?: string | null
           created_at?: string
           created_by?: string | null
           findings?: string | null
